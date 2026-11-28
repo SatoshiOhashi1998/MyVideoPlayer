@@ -7,6 +7,37 @@
   text-align: center;
 }
 
+.library-filters {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 24px;
+}
+
+.library-filters label {
+  color: #555;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.library-filters select {
+  min-width: 240px;
+  max-width: 100%;
+  padding: 9px 34px 9px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+  color: #222;
+  font: inherit;
+}
+
+.directory-filter-path {
+  color: #777;
+  font-size: 0.8rem;
+}
+
 .home-status {
   margin: 24px 0;
   color: #666;
@@ -125,6 +156,15 @@
 }
 
 @media (max-width: 600px) {
+  .library-filters {
+    justify-content: flex-start;
+  }
+
+  .library-filters select {
+    flex: 1;
+    min-width: 0;
+  }
+
   .media-grid {
     grid-template-columns: 1fr;
   }
