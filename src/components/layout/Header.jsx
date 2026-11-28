@@ -48,7 +48,7 @@ export default function Header() {
     if (searchType && searchType !== 'default') params.set('search_type', searchType)
 
     const currentDirpath = searchParams.get('dirpath')
-    if (currentDirpath) params.set('dirpath', currentDirpath)
+    if (currentDirpath && searchType !== 'youtube') params.set('dirpath', currentDirpath)
 
     const queryString = params.toString()
     navigate(queryString ? `/?${queryString}` : '/')
