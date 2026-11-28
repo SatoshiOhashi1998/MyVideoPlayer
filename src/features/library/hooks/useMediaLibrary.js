@@ -7,19 +7,31 @@ import { useYouTubeSearchStore } from '../../../stores/youtubeSearchStore.js'
 
 const LIMIT = 45
 
+const normalizeDirpath = (value = '') =>
+  String(value)
+    .replace(/\\/g, '/')
+    .replace(/^\/+|\/+$/g, '')
+
+const getDirectoryPrefixes = (dirpath) => {
+  const normalized = normalizeDirpath(dirpath)
+  if (!normalized) return []
+
+  const segments = normalized.split('/').filter(Boolean)
+  return segments.map((_, index) => segments.slice(0, index + 1).join('/'))
+}
+
 export function useMediaLibrary() {
   const [searchParams, setSearchParams] = useSearchParams()
   const query = searchParams.get('q') || ''
   const searchType = searchParams.get('search_type') || 'default'
+  const selectedDirpath = normalizeDirpath(searchParams.get('dirpath') || '')
   const page = Math.max(Number.parseInt(searchParams.get('page') || '1', 10) || 1, 1)
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const cachedQuery = useYouTubeSearchStore((state) => state.query)
   const cachedItems = useYouTubeSearchStore((state) => state.items)
-  const setSearchResults = useYouTubeSearchStore(
-    (state) => state.setSearchResults,
-)
+  const setSearchResults = useYouTubeSearchStore((state) => state.setSearchResults)
 
   useEffect(() => {
     let cancelled = false
@@ -40,15 +52,14 @@ export function useMediaLibrary() {
             return
           }
 
-  const youtubeItems = await youtubeApi.search(query)
+          const youtubeItems = await youtubeApi.search(query)
 
-  if (!cancelled) {
-    setSearchResults(query, youtubeItems)
-    setItems(youtubeItems)
-  }
-
-  return
-}
+          if (!cancelled) {
+            setSearchResults(query, youtubeItems)
+            setItems(youtubeItems)
+          }
+          return
+        }
 
         const [videos, audios] = await Promise.all([
           mediaApi.getVideos(),
@@ -73,18 +84,52 @@ export function useMediaLibrary() {
     }
   }, [query, searchType])
 
-  const filteredItems = useMemo(() => {
-    const normalizedQuery = query.toLowerCase()
+  const directories = useMemo(() => {
+    if (searchType === MEDIA_TYPES.YOUTUBE) return []
 
-    return items.filter((item) => {
-      const matchesQuery = (item.filetitle || '').toLowerCase().includes(normalizedQuery)
-      if (!matchesQuery) return false
+    const availableItems = items.filter((item) => {
       if (searchType === MEDIA_TYPES.VIDEO) return item.type === MEDIA_TYPES.VIDEO
       if (searchType === MEDIA_TYPES.AUDIO) return item.type === MEDIA_TYPES.AUDIO
-      if (searchType === MEDIA_TYPES.YOUTUBE) return item.type === MEDIA_TYPES.YOUTUBE
+      return item.type === MEDIA_TYPES.VIDEO || item.type === MEDIA_TYPES.AUDIO
+    })
+
+    const directorySet = new Set()
+    availableItems.forEach((item) => {
+      getDirectoryPrefixes(item.dirpath).forEach((path) => directorySet.add(path))
+    })
+
+    return [...directorySet]
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+      .map((path) => ({
+        value: path,
+        depth: path.split('/').length - 1,
+        label: path.split('/').at(-1),
+      }))
+  }, [items, searchType])
+
+  const filteredItems = useMemo(() => {
+    const normalizedQuery = query.toLocaleLowerCase()
+    const normalizedSelectedDirpath = selectedDirpath.toLocaleLowerCase()
+
+    return items.filter((item) => {
+      const matchesQuery = (item.filetitle || '').toLocaleLowerCase().includes(normalizedQuery)
+      if (!matchesQuery) return false
+
+      if (searchType === MEDIA_TYPES.VIDEO && item.type !== MEDIA_TYPES.VIDEO) return false
+      if (searchType === MEDIA_TYPES.AUDIO && item.type !== MEDIA_TYPES.AUDIO) return false
+      if (searchType === MEDIA_TYPES.YOUTUBE && item.type !== MEDIA_TYPES.YOUTUBE) return false
+
+      if (normalizedSelectedDirpath) {
+        const itemDirpath = normalizeDirpath(item.dirpath).toLocaleLowerCase()
+        const matchesDirectory =
+          itemDirpath === normalizedSelectedDirpath ||
+          itemDirpath.startsWith(`${normalizedSelectedDirpath}/`)
+        if (!matchesDirectory) return false
+      }
+
       return true
     })
-  }, [items, query, searchType])
+  }, [items, query, searchType, selectedDirpath])
 
   const totalPages = Math.ceil(filteredItems.length / LIMIT) || 1
   const currentPage = Math.min(page, totalPages)
@@ -99,14 +144,25 @@ export function useMediaLibrary() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const handleDirectoryChange = (nextDirpath) => {
+    const params = new URLSearchParams(searchParams)
+    if (nextDirpath) params.set('dirpath', nextDirpath)
+    else params.delete('dirpath')
+    params.delete('page')
+    setSearchParams(params)
+  }
+
   return {
     query,
     searchType,
+    selectedDirpath,
+    directories,
     page: currentPage,
     items: currentItems,
     totalPages,
     loading,
     error,
     handlePageChange,
+    handleDirectoryChange,
   }
 }
