@@ -2,8 +2,13 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background:
+    radial-gradient(ellipse at 15% -10%, rgba(99, 85, 204, .12), transparent 42%),
+    #0b0d12;
 }
-
 .app-main {
-  padding: 20px;
+  width: 100%;
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: clamp(18px, 3vw, 42px) clamp(14px, 3.2vw, 48px) 110px;
 }

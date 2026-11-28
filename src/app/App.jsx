@@ -6,7 +6,7 @@ import './App.css'
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/react/MediaPlayer">
       <div className="app-container">
         <Header />
         <UniversalPlayer />
