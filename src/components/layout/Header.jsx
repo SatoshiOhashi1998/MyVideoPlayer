@@ -47,6 +47,9 @@ export default function Header() {
     if (input) params.set('q', input)
     if (searchType && searchType !== 'default') params.set('search_type', searchType)
 
+    const currentDirpath = searchParams.get('dirpath')
+    if (currentDirpath) params.set('dirpath', currentDirpath)
+
     const queryString = params.toString()
     navigate(queryString ? `/?${queryString}` : '/')
     setShowSettings(false)
