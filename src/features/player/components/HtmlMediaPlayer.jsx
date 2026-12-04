@@ -74,7 +74,17 @@ export default function HtmlMediaPlayer({ media, mode = 'watch' }) {
               : 'video-visual-box'
         }
       >
-        {isAudio && <div className="audio-icon-pulse">🎵</div>}
+        {isAudio && (
+          media.thumbnail_url ? (
+            <img
+              className="audio-thumbnail"
+              src={media.thumbnail_url}
+              alt=""
+            />
+          ) : (
+            <div className="audio-icon-pulse">🎵</div>
+          )
+        )}
         <MediaElement
           ref={mediaRef}
           onPlay={() => controller.updatePlayingState(true)}
@@ -82,6 +92,7 @@ export default function HtmlMediaPlayer({ media, mode = 'watch' }) {
           controls={mode === 'watch'}
           onLoadedMetadata={handleLoadedMetadata}
           onEnded={controller.handleEnded}
+          poster={!isAudio ? media.thumbnail_url || undefined : undefined}
           src={mediaUrl}
         />
       </div>
