@@ -10,7 +10,7 @@ const LIMIT = 45
 const normalizeDirpath = (value = '') =>
   String(value)
     .replace(/\\/g, '/')
-    .replace(/^\\/+|\\/+$/g, '')
+    .replace(/^\/+|\/+$/g, '')
 
 const getDirectoryPrefixes = (dirpath) => {
   const normalized = normalizeDirpath(dirpath)
