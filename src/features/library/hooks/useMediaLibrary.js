@@ -9,7 +9,7 @@ const LIMIT = 45
 const normalizeDirpath = (value = '') =>
   String(value)
     .replace(/\\/g, '/')
-    .replace(/^\\/+|\\/+$/g, '')
+    .replace(/^\/+|\/+$/g, '')
 
 const getDirectoryPrefixes = (dirpath) => {
   const normalized = normalizeDirpath(dirpath)
@@ -90,7 +90,7 @@ export function useMediaLibrary() {
     return () => {
       cancelled = true
     }
-  }, [query, searchType, page, tagOperator, selectedTags.join('\\u0000')])
+  }, [query, searchType, page, tagOperator, selectedTagsKey])
 
   const directories = useMemo(() => {
     if (searchType === MEDIA_TYPES.YOUTUBE) return []
