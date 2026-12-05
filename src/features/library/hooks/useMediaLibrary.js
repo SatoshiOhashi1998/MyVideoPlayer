@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom'
 import { mediaApi } from '../../../services/api/mediaApi.js'
 import { youtubeApi } from '../../../services/api/youtubeApi.js'
 import { MEDIA_TYPES } from '../../../domain/mediaTypes.js'
-import { useYouTubeSearchStore } from '../../../stores/youtubeSearchStore.js'
 
 const LIMIT = 45
 
@@ -26,12 +25,12 @@ export function useMediaLibrary() {
   const searchType = searchParams.get('search_type') || 'default'
   const selectedDirpath = normalizeDirpath(searchParams.get('dirpath') || '')
   const page = Math.max(Number.parseInt(searchParams.get('page') || '1', 10) || 1, 1)
+  const selectedTags = searchParams.getAll('tag').filter(Boolean)
+  const tagOperator = searchParams.get('tag_operator') === 'and' ? 'and' : 'or'
   const [items, setItems] = useState([])
+  const [totalPages, setTotalPages] = useState(1)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  const cachedQuery = useYouTubeSearchStore((state) => state.query)
-  const cachedItems = useYouTubeSearchStore((state) => state.items)
-  const setSearchResults = useYouTubeSearchStore((state) => state.setSearchResults)
 
   useEffect(() => {
     let cancelled = false
@@ -42,36 +41,44 @@ export function useMediaLibrary() {
 
       try {
         if (searchType === MEDIA_TYPES.YOUTUBE) {
-          if (!query) {
-            if (!cancelled) setItems([])
+          if (!query.trim() && selectedTags.length === 0) {
+            if (!cancelled) {
+              setItems([])
+              setTotalPages(1)
+            }
             return
           }
 
-          if (cachedQuery === query) {
-            if (!cancelled) setItems(cachedItems)
-            return
-          }
-
-          const youtubeItems = await youtubeApi.search(query)
-
+          const result = await youtubeApi.searchCacheVideos({
+            query,
+            tags: selectedTags,
+            tagOperator,
+            page,
+            perPage: LIMIT,
+          })
           if (!cancelled) {
-            setSearchResults(query, youtubeItems)
-            setItems(youtubeItems)
+            setItems(result.items || [])
+            setTotalPages(Math.max(result.pagination?.total_pages || 1, 1))
           }
           return
         }
 
+        // ローカルメディアの取得経路はmainの実装を維持する。
         const [videos, audios] = await Promise.all([
           mediaApi.getVideos(),
           mediaApi.getAudios(),
         ])
 
-        if (!cancelled) setItems([...videos, ...audios])
+        if (!cancelled) {
+          setItems([...videos, ...audios])
+          setTotalPages(1)
+        }
       } catch (fetchError) {
         console.error('データ取得エラー:', fetchError)
         if (!cancelled) {
           setError('メディアデータの取得に失敗しました。')
           setItems([])
+          setTotalPages(1)
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -82,7 +89,7 @@ export function useMediaLibrary() {
     return () => {
       cancelled = true
     }
-  }, [query, searchType])
+  }, [query, searchType, page, selectedTags.join('\u0000'), tagOperator])
 
   const directories = useMemo(() => {
     if (searchType === MEDIA_TYPES.YOUTUBE) return []
@@ -108,6 +115,8 @@ export function useMediaLibrary() {
   }, [items, searchType])
 
   const filteredItems = useMemo(() => {
+    if (searchType === MEDIA_TYPES.YOUTUBE) return items
+
     const normalizedQuery = query.toLocaleLowerCase()
     const normalizedSelectedDirpath = selectedDirpath.toLocaleLowerCase()
 
@@ -117,7 +126,6 @@ export function useMediaLibrary() {
 
       if (searchType === MEDIA_TYPES.VIDEO && item.type !== MEDIA_TYPES.VIDEO) return false
       if (searchType === MEDIA_TYPES.AUDIO && item.type !== MEDIA_TYPES.AUDIO) return false
-      if (searchType === MEDIA_TYPES.YOUTUBE && item.type !== MEDIA_TYPES.YOUTUBE) return false
 
       if (normalizedSelectedDirpath) {
         const itemDirpath = normalizeDirpath(item.dirpath).toLocaleLowerCase()
@@ -131,10 +139,14 @@ export function useMediaLibrary() {
     })
   }, [items, query, searchType, selectedDirpath])
 
-  const totalPages = Math.ceil(filteredItems.length / LIMIT) || 1
-  const currentPage = Math.min(page, totalPages)
+  const localTotalPages = Math.ceil(filteredItems.length / LIMIT) || 1
+  const currentPage = searchType === MEDIA_TYPES.YOUTUBE
+    ? Math.min(page, totalPages)
+    : Math.min(page, localTotalPages)
   const startIndex = (currentPage - 1) * LIMIT
-  const currentItems = filteredItems.slice(startIndex, startIndex + LIMIT)
+  const currentItems = searchType === MEDIA_TYPES.YOUTUBE
+    ? filteredItems
+    : filteredItems.slice(startIndex, startIndex + LIMIT)
 
   const handlePageChange = (nextPage) => {
     const params = new URLSearchParams(searchParams)
@@ -156,10 +168,12 @@ export function useMediaLibrary() {
     query,
     searchType,
     selectedDirpath,
+    selectedTags,
+    tagOperator,
     directories,
     page: currentPage,
     items: currentItems,
-    totalPages,
+    totalPages: searchType === MEDIA_TYPES.YOUTUBE ? totalPages : localTotalPages,
     loading,
     error,
     handlePageChange,
