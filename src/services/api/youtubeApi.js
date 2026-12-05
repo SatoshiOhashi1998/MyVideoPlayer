@@ -15,6 +15,37 @@ export const youtubeApi = {
     )
   },
 
+
+  async searchCacheVideos({ query = '', tags = [], tagOperator = 'or', page = 1, perPage = 45 }) {
+    const params = new URLSearchParams()
+    if (query) params.set('q', query)
+    tags.forEach((tag) => params.append('tag', tag))
+    params.set('tag_operator', tagOperator)
+    params.set('page', String(page))
+    params.set('per_page', String(perPage))
+    const response = await apiClient.get(
+      joinUrl(API_CONFIG.youtubeBase, 'api/youtube/cache/search'),
+      { params },
+    )
+    const payload = response.data?.data || {}
+    return {
+      ...payload,
+      items: (payload.items || []).map((item) => normalizeMedia({
+        ...item,
+        id: item.video_id,
+        filetitle: item.title,
+        thumbnail: item.thumbnail_high || item.thumbnail_medium || item.thumbnail_default || null,
+      }, MEDIA_TYPES.YOUTUBE)),
+    }
+  },
+
+  async getCacheTags() {
+    const response = await apiClient.get(
+      joinUrl(API_CONFIG.youtubeBase, 'api/youtube/cache/tags'),
+    )
+    return response.data?.data || []
+  },
+
   async getVideoInfo(id) {
     const response = await apiClient.get(
       joinUrl(
