@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { youtubeApi } from '../../services/api/youtubeApi.js'
 import './Header.css'
 
 const SEARCH_TYPES = [
   ['default', 'デフォルト'],
   ['video', '動画のみ'],
   ['audio', '音声のみ'],
-  ['youtube', 'YouTube'],
+  ['youtube', 'YouTubeキャッシュ'],
 ]
 
 export default function Header() {
@@ -17,17 +18,33 @@ export default function Header() {
   const [input, setInput] = useState(searchParams.get('q') || '')
   const [searchType, setSearchType] = useState(searchParams.get('search_type') || 'default')
   const [showSettings, setShowSettings] = useState(false)
+  const [availableTags, setAvailableTags] = useState([])
+  const [selectedTags, setSelectedTags] = useState(searchParams.getAll('tag'))
+  const [tagOperator, setTagOperator] = useState(searchParams.get('tag_operator') || 'or')
 
   useEffect(() => {
     setInput(searchParams.get('q') || '')
     setSearchType(searchParams.get('search_type') || 'default')
+    setSelectedTags(searchParams.getAll('tag'))
+    setTagOperator(searchParams.get('tag_operator') || 'or')
   }, [searchParams])
 
   useEffect(() => {
-    if (showSettings) {
-      firstSearchTypeRef.current?.focus()
-    }
+    if (showSettings) firstSearchTypeRef.current?.focus()
   }, [showSettings])
+
+  useEffect(() => {
+    if (searchType !== 'youtube') return
+    let cancelled = false
+    youtubeApi.getCacheTags()
+      .then((tags) => {
+        if (!cancelled) setAvailableTags(tags)
+      })
+      .catch((error) => console.error('YouTubeタグの取得に失敗しました:', error))
+    return () => {
+      cancelled = true
+    }
+  }, [searchType])
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -35,7 +52,6 @@ export default function Header() {
         setShowSettings(false)
       }
     }
-
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
@@ -44,8 +60,13 @@ export default function Header() {
     event.preventDefault()
     const params = new URLSearchParams()
 
-    if (input) params.set('q', input)
+    if (input.trim()) params.set('q', input.trim())
     if (searchType && searchType !== 'default') params.set('search_type', searchType)
+
+    if (searchType === 'youtube') {
+      selectedTags.forEach((tag) => params.append('tag', tag))
+      if (selectedTags.length > 1) params.set('tag_operator', tagOperator)
+    }
 
     const currentDirpath = searchParams.get('dirpath')
     if (currentDirpath && searchType !== 'youtube') params.set('dirpath', currentDirpath)
@@ -53,6 +74,10 @@ export default function Header() {
     const queryString = params.toString()
     navigate(queryString ? `/?${queryString}` : '/')
     setShowSettings(false)
+  }
+
+  const handleTagSelection = (event) => {
+    setSelectedTags([...event.target.selectedOptions].map((option) => option.value))
   }
 
   return (
@@ -66,7 +91,7 @@ export default function Header() {
           type="text"
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          placeholder="検索"
+          placeholder={searchType === 'youtube' ? 'キーワード（空白=AND、OR=OR）' : '検索'}
           className="search-input"
         />
 
@@ -97,6 +122,41 @@ export default function Header() {
                 {label}
               </label>
             ))}
+
+            {searchType === 'youtube' && (
+              <div className="youtube-search-options">
+                <label className="youtube-filter-label" htmlFor="youtube-tag-filter">
+                  チャンネルタグ（複数選択可）
+                </label>
+                <select
+                  id="youtube-tag-filter"
+                  className="youtube-tag-select"
+                  multiple
+                  value={selectedTags}
+                  onChange={handleTagSelection}
+                  size={Math.min(Math.max(availableTags.length, 3), 7)}
+                >
+                  {availableTags.map((tag) => (
+                    <option key={tag} value={tag}>{tag}</option>
+                  ))}
+                </select>
+                <label className="youtube-filter-label" htmlFor="youtube-tag-operator">
+                  タグの検索方法
+                </label>
+                <select
+                  id="youtube-tag-operator"
+                  className="youtube-operator-select"
+                  value={tagOperator}
+                  onChange={(event) => setTagOperator(event.target.value)}
+                >
+                  <option value="or">OR（いずれかのタグ）</option>
+                  <option value="and">AND（すべてのタグ）</option>
+                </select>
+                <p className="youtube-search-help">
+                  キーワードは空白区切りでAND検索。ORを挟むと検索グループをORで結合します。
+                </p>
+              </div>
+            )}
           </div>
         )}
       </form>
