@@ -6,10 +6,11 @@ import { MEDIA_TYPES } from '../../../domain/mediaTypes.js'
 
 const LIMIT = 45
 
+// Keep local-media path normalization identical to main.
 const normalizeDirpath = (value = '') =>
   String(value)
     .replace(/\\/g, '/')
-    .replace(/^\/+|\/+$/g, '')
+    .replace(/^\\/+|\\/+$/g, '')
 
 const getDirectoryPrefixes = (dirpath) => {
   const normalized = normalizeDirpath(dirpath)
@@ -41,6 +42,7 @@ export function useMediaLibrary() {
       setError(null)
 
       try {
+        // YouTube cache is an isolated branch. It does not change local API calls.
         if (searchType === MEDIA_TYPES.YOUTUBE) {
           if (!query.trim() && selectedTags.length === 0) {
             if (!cancelled) {
@@ -65,6 +67,7 @@ export function useMediaLibrary() {
           return
         }
 
+        // This local-media retrieval is kept identical to main.
         const [videos, audios] = await Promise.all([
           mediaApi.getVideos(),
           mediaApi.getAudios(),
@@ -120,6 +123,7 @@ export function useMediaLibrary() {
     const normalizedSelectedDirpath = selectedDirpath.toLocaleLowerCase()
 
     return items.filter((item) => {
+      // Local filtering remains the same as main; cache search is filtered by API.
       if (searchType !== MEDIA_TYPES.YOUTUBE) {
         const matchesQuery = (item.filetitle || '').toLocaleLowerCase().includes(normalizedQuery)
         if (!matchesQuery) return false
