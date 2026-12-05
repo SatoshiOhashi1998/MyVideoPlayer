@@ -89,7 +89,7 @@ export function useMediaLibrary() {
     return () => {
       cancelled = true
     }
-  }, [query, searchType, page, selectedTags.join('\u0000'), tagOperator])
+  }, [query, searchType, searchType === MEDIA_TYPES.YOUTUBE ? page : 1, searchType === MEDIA_TYPES.YOUTUBE ? selectedTags.join('\u0000') : '', searchType === MEDIA_TYPES.YOUTUBE ? tagOperator : 'or'])
 
   const directories = useMemo(() => {
     if (searchType === MEDIA_TYPES.YOUTUBE) return []
