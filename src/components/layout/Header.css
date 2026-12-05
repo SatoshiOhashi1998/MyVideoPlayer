@@ -115,3 +115,34 @@
   .search-submit-button { min-width: 42px; padding: 7px 12px; }
   .search-settings { right: 42px; width: min(230px, calc(100vw - 24px)); }
 }
+
+.youtube-search-options {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #353c4b;
+}
+.youtube-filter-label {
+  color: #c4c9d4;
+  font-size: .78rem;
+  font-weight: 700;
+}
+.youtube-tag-select, .youtube-operator-select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #353c4b;
+  border-radius: 8px;
+  background: #171b24;
+  color: #f1f2f7;
+  font: inherit;
+  font-size: .82rem;
+}
+.youtube-tag-select option { padding: 5px; }
+.youtube-search-help {
+  margin: 2px 0 0;
+  color: #8f99aa;
+  font-size: .72rem;
+  line-height: 1.5;
+}
