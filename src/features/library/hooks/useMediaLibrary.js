@@ -26,6 +26,7 @@ export function useMediaLibrary() {
   const selectedDirpath = normalizeDirpath(searchParams.get('dirpath') || '')
   const selectedTags = searchParams.getAll('tag')
   const tagOperator = searchParams.get('tag_operator') || 'or'
+  const selectedTagsKey = selectedTags.join('|')
   const page = Math.max(Number.parseInt(searchParams.get('page') || '1', 10) || 1, 1)
   const [items, setItems] = useState([])
   const [youtubeTotalPages, setYoutubeTotalPages] = useState(1)
