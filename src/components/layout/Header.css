@@ -115,3 +115,30 @@
   .search-submit-button { min-width: 42px; padding: 7px 12px; }
   .search-settings { right: 42px; width: min(230px, calc(100vw - 24px)); }
 }
+
+.youtube-cache-search-options {
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #353c4b;
+}
+.youtube-cache-search-options small {
+  display: block;
+  padding: 6px;
+  color: #929bad;
+  font-size: .78rem;
+  line-height: 1.5;
+}
+.youtube-cache-search-options select {
+  margin-left: auto;
+  max-width: 125px;
+  padding: 5px 7px;
+  border: 1px solid #424a5a;
+  border-radius: 7px;
+  background: #171b24;
+  color: #e5e8ef;
+}
+.search-settings:has(.youtube-cache-search-options) {
+  width: min(300px, calc(100vw - 24px));
+}
