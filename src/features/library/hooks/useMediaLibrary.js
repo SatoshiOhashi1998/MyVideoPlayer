@@ -170,6 +170,7 @@ export function useMediaLibrary() {
     query,
     searchType,
     selectedDirpath,
+    selectedTags,
     directories,
     page: currentPage,
     items: currentItems,
