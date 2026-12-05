@@ -76,10 +76,6 @@ export default function Header() {
     setShowSettings(false)
   }
 
-  const handleTagSelection = (event) => {
-    setSelectedTags([...event.target.selectedOptions].map((option) => option.value))
-  }
-
   return (
     <header className="app-header">
       <button className="app-logo" onClick={() => navigate('/')}>
@@ -128,18 +124,25 @@ export default function Header() {
                 <label className="youtube-filter-label" htmlFor="youtube-tag-filter">
                   チャンネルタグ（複数選択可）
                 </label>
-                <select
-                  id="youtube-tag-filter"
-                  className="youtube-tag-select"
-                  multiple
-                  value={selectedTags}
-                  onChange={handleTagSelection}
-                  size={Math.min(Math.max(availableTags.length, 3), 7)}
-                >
+                <div id="youtube-tag-filter" className="youtube-tag-list">
+                  {availableTags.length === 0 && (
+                    <span className="youtube-no-tags">登録済みタグがありません</span>
+                  )}
                   {availableTags.map((tag) => (
-                    <option key={tag} value={tag}>{tag}</option>
+                    <label key={tag} className="youtube-tag-option">
+                      <input
+                        type="checkbox"
+                        checked={selectedTags.includes(tag)}
+                        onChange={(event) => {
+                          setSelectedTags((current) => event.target.checked
+                            ? [...current, tag]
+                            : current.filter((value) => value !== tag))
+                        }}
+                      />
+                      {tag}
+                    </label>
                   ))}
-                </select>
+                </div>
                 <label className="youtube-filter-label" htmlFor="youtube-tag-operator">
                   タグの検索方法
                 </label>
