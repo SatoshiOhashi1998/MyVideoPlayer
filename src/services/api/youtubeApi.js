@@ -3,16 +3,38 @@ import { API_CONFIG, joinUrl } from './config.js'
 import { normalizeMedia } from '../../domain/media.js'
 import { MEDIA_TYPES } from '../../domain/mediaTypes.js'
 
-export const youtubeApi = {
-  async search(query) {
-    const response = await apiClient.get(
-      joinUrl(API_CONFIG.youtubeBase, 'api/youtube/search'),
-      { params: { q: query } },
-    )
+const normalizeCachedVideo = (item) => normalizeMedia({
+  ...item,
+  id: item.video_id,
+  filetitle: item.title,
+  thumbnail: item.thumbnail_high || item.thumbnail_medium || item.thumbnail_default || null,
+}, MEDIA_TYPES.YOUTUBE)
 
-    return (response.data?.data || []).map((item) =>
-      normalizeMedia(item, MEDIA_TYPES.YOUTUBE),
+export const youtubeApi = {
+  async searchCacheVideos({ query = '', tags = [], tagOperator = 'or', page = 1, perPage = 45 }) {
+    const params = new URLSearchParams()
+    if (query) params.set('q', query)
+    tags.forEach((tag) => params.append('tag', tag))
+    params.set('tag_operator', tagOperator)
+    params.set('page', String(page))
+    params.set('per_page', String(perPage))
+
+    const response = await apiClient.get(
+      joinUrl(API_CONFIG.youtubeBase, 'api/youtube/cache/search'),
+      { params },
     )
+    const data = response.data?.data || {}
+    return {
+      ...data,
+      items: (data.items || []).map(normalizeCachedVideo),
+    }
+  },
+
+  async getCacheTags() {
+    const response = await apiClient.get(
+      joinUrl(API_CONFIG.youtubeBase, 'api/youtube/cache/tags'),
+    )
+    return response.data?.data || []
   },
 
   async getVideoInfo(id) {
@@ -22,7 +44,6 @@ export const youtubeApi = {
         `api/youtube/${encodeURIComponent(id)}/info`,
       ),
     )
-
     return normalizeMedia(response.data?.data, MEDIA_TYPES.YOUTUBE)
   },
 
@@ -30,7 +51,6 @@ export const youtubeApi = {
     const response = await apiClient.get(
       joinUrl(API_CONFIG.videoBase, 'api/youtube/download'),
     )
-
     return response.data?.data || []
   },
 
@@ -53,7 +73,6 @@ export const youtubeApi = {
         download_type: downloadType,
       },
     )
-
     return response.data
   },
 }
