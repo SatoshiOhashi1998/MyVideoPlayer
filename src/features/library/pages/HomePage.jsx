@@ -12,6 +12,7 @@ export default function HomePage() {
     query,
     searchType,
     selectedDirpath,
+    selectedTags,
     directories,
     items,
     page,
@@ -38,7 +39,7 @@ export default function HomePage() {
 
   return (
     <div className="home-container">
-      <h1>{query ? `"${query}" の検索結果` : 'メディアライブラリ'}</h1>
+      <h1>{query ? `"${query}" の検索結果` : selectedTags.length ? `タグ: ${selectedTags.join(' / ')}` : 'メディアライブラリ'}</h1>
 
       {showDirectoryFilter && (
         <div className="library-filters">
